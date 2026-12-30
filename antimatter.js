@@ -5,7 +5,7 @@ elements.pion = {
         "M2|DL%15|M2",
         "XX|M2|XX"
     ],
-    category: "energy",
+    category: "antimatter",
     state: "gas",
     density: 0.0001,
     temp: 5000,
@@ -20,7 +20,7 @@ elements.pion = {
 elements.antiproton = {
     color: ["#ff2a55", "#ff6685", "#cc0029"],
     behavior: behaviors.BOUNCY,
-    category: "energy",
+    category: "antimatter",
     state: "gas",
     density: 0.00002,
     conduct: 1,
@@ -37,7 +37,7 @@ elements.antiproton = {
 elements.antineutron = {
     color: ["#b366ff", "#d9b3ff", "#7300e6"],
     behavior: behaviors.BOUNCY,
-    category: "energy",
+    category: "antimatter",
     state: "gas",
     density: 0.00003,
     temp: 35,
@@ -57,7 +57,7 @@ elements.antineutron = {
 elements.antideuteron = {
     color: ["#ff5500", "#ff9966"],
     behavior: behaviors.BOUNCY,
-    category: "energy",
+    category: "antimatter",
     state: "gas",
     density: 0.00004,
     temp: 50,
@@ -71,7 +71,7 @@ elements.antideuteron = {
 elements.antihydrogen = {
     color: ["#ff80bf", "#ffb3d9"],
     behavior: behaviors.GAS,
-    category: "gases",
+    category: "antimatter",
     state: "gas",
     density: 0.089,
     temp: -200,
@@ -103,7 +103,7 @@ elements.liquid_antihydrogen = {
 elements.antideuterium = {
     color: ["#ff6666", "#ff9999"],
     behavior: behaviors.GAS,
-    category: "gases",
+    category: "antimatter",
     state: "gas",
     density: 0.18,
     temp: -200,
@@ -117,7 +117,7 @@ elements.antideuterium = {
 elements.antihelium = {
     color: ["#ffcc99", "#ffe6cc"],
     behavior: behaviors.GAS,
-    category: "gases",
+    category: "antimatter",
     state: "gas",
     density: 0.178,
     temp: -200,
@@ -129,7 +129,7 @@ elements.antihelium = {
 elements.anticarbon = {
     color: ["#ff3366", "#cc0044", "#ff6699"],
     behavior: behaviors.POWDER,
-    category: "solids",
+    category: "antimatter",
     state: "solid",
     density: 2260,
     temp: 20,
@@ -144,7 +144,7 @@ elements.anticarbon = {
 elements.antioxygen = {
     color: ["#ff99bb", "#ffccd5"],
     behavior: behaviors.GAS,
-    category: "gases",
+    category: "antimatter",
     state: "gas",
     density: 1.429,
     temp: 20,
@@ -178,7 +178,7 @@ elements.liquid_antioxygen = {
 elements.antiwater = {
     color: ["#ff3385", "#ff66a3"],
     behavior: behaviors.LIQUID,
-    category: "liquids",
+    category: "antimatter",
     state: "liquid",
     density: 1000,
     temp: 20,
@@ -227,7 +227,7 @@ elements.antisteam = {
 elements.anti_iron = {
     color: ["#ff4d6d", "#c9184a", "#ff758f"],
     behavior: behaviors.WALL,
-    category: "solids",
+    category: "antimatter",
     state: "solid",
     density: 7874,
     conduct: 0.45,
@@ -264,7 +264,7 @@ elements.molten_anti_iron = {
 elements.antigold = {
     color: ["#ff9e00", "#ff6d00", "#ffb703"],
     behavior: behaviors.WALL,
-    category: "solids",
+    category: "antimatter",
     state: "solid",
     density: 19300,
     conduct: 0.8,
@@ -300,7 +300,7 @@ elements.molten_antigold = {
 elements.anti_uranium = {
     color: ["#39ff14", "#ff007f", "#00f5d4"],
     behavior: behaviors.POWDER,
-    category: "powders",
+    category: "antimatter",
     state: "solid",
     density: 19100,
     conduct: 0.3,
@@ -308,7 +308,7 @@ elements.anti_uranium = {
     tempHigh: 1132,
     stateHigh: "molten_anti_uranium",
     tick: function(pixel) {
-        if (Math.random() < 0.005) {
+        if (Math.random() < 0.005 && !outOfBounds(pixel.x, pixel.y - 1) && isEmpty(pixel.x, pixel.y - 1)) {
             createPixel("antineutron", pixel.x, pixel.y - 1);
         }
     },
@@ -345,7 +345,7 @@ elements.warp_plasma = {
         "M2|DL%8|M2",
         "XX|M2|XX"
     ],
-    category: "energy",
+    category: "antimatter",
     state: "gas",
     density: 0.00005,
     conduct: 1,
@@ -361,7 +361,7 @@ elements.warp_plasma = {
 elements.antimatter_reactor = {
     color: ["#2b2d42", "#00bbf9", "#ff006e"],
     behavior: behaviors.WALL,
-    category: "machines",
+    category: "antimatter",
     state: "solid",
     density: 12000,
     conduct: 1,
@@ -406,7 +406,7 @@ elements.antimatter_reactor = {
 elements.antimatter_thruster = {
     color: ["#3a0ca3", "#4361ee", "#f72585"],
     behavior: behaviors.WALL,
-    category: "machines",
+    category: "antimatter",
     state: "solid",
     density: 11000,
     conduct: 1,
@@ -429,12 +429,13 @@ elements.antimatter_thruster = {
                     for (let step = 1; step <= 6; step++) {
                         let ex = pixel.x - dx * step;
                         let ey = pixel.y - dy * step;
+                        if (outOfBounds(ex, ey)) break;
                         if (isEmpty(ex, ey)) {
                             createPixel(step <= 2 ? "pion" : "light", ex, ey);
                             if (!isEmpty(ex, ey, true)) {
                                 pixelMap[ex][ey].temp = 12000;
                             }
-                        } else if (!outOfBounds(ex, ey)) {
+                        } else {
                             let hit = pixelMap[ex][ey];
                             if (!elements[hit.element].insulate && hit.element !== "wall") {
                                 hit.temp += 3000;
@@ -452,7 +453,7 @@ elements.antimatter_thruster = {
 elements.warp_core = {
     color: ["#10002b", "#7b2cbf", "#00f5d4"],
     behavior: behaviors.WALL,
-    category: "machines",
+    category: "antimatter",
     state: "solid",
     density: 15000,
     conduct: 1,
@@ -494,7 +495,7 @@ elements.warp_core = {
             for (let i = 0; i < adjacentCoords.length; i++) {
                 let ox = pixel.x + adjacentCoords[i][0];
                 let oy = pixel.y + adjacentCoords[i][1];
-                if (isEmpty(ox, oy)) {
+                if (!outOfBounds(ox, oy) && isEmpty(ox, oy)) {
                     createPixel("warp_plasma", ox, oy);
                 } else if (!isEmpty(ox, oy, true) && elements[pixelMap[ox][oy].element].conduct) {
                     pixelMap[ox][oy].charge = 1;
@@ -511,7 +512,7 @@ elements.warp_core = {
                         if (!elements[target.element].insulate && target.element !== "wall" && target.element !== "warp_core") {
                             let nx = tx - Math.sign(rx);
                             let ny = ty - Math.sign(ry);
-                            if (isEmpty(nx, ny)) {
+                            if (!outOfBounds(nx, ny) && isEmpty(nx, ny)) {
                                 movePixel(target, nx, ny);
                             }
                         }
@@ -532,7 +533,7 @@ elements.positron_beam = {
         "XX|DL%25|XX",
         "XX|XX|XX"
     ],
-    category: "energy",
+    category: "antimatter",
     state: "gas",
     density: 0.00001,
     temp: 15000,
@@ -573,7 +574,7 @@ elements.positron_beam = {
 elements.positron_emitter = {
     color: ["#590d22", "#a4133c", "#ff4d6d"],
     behavior: behaviors.WALL,
-    category: "weapons",
+    category: "antimatter",
     state: "solid",
     density: 11500,
     conduct: 1,
@@ -594,7 +595,7 @@ elements.positron_emitter = {
                 if (!isEmpty(bx, by, true) && pixelMap[bx][by].element === "wall") {
                     let fx = pixel.x + dx;
                     let fy = pixel.y + dy;
-                    if (isEmpty(fx, fy)) {
+                    if (!outOfBounds(fx, fy) && isEmpty(fx, fy)) {
                         createPixel("positron_beam", fx, fy);
                         if (!isEmpty(fx, fy, true)) {
                             pixelMap[fx][fy].vx = dx;
@@ -604,7 +605,7 @@ elements.positron_emitter = {
                     return;
                 }
             }
-            if (isEmpty(pixel.x, pixel.y + 1)) {
+            if (!outOfBounds(pixel.x, pixel.y + 1) && isEmpty(pixel.x, pixel.y + 1)) {
                 createPixel("positron_beam", pixel.x, pixel.y + 1);
                 if (!isEmpty(pixel.x, pixel.y + 1, true)) {
                     pixelMap[pixel.x][pixel.y + 1].vx = 0;
@@ -615,10 +616,10 @@ elements.positron_emitter = {
     }
 };
 
-elements.antimatter_bomb = {
+elements.annihilation_bomb = {
     color: ["#1a1a2e", "#ff0055", "#00f5d4"],
     behavior: behaviors.POWDER,
-    category: "weapons",
+    category: "antimatter",
     state: "solid",
     density: 9500,
     conduct: 1,
@@ -690,16 +691,21 @@ elements.antimatter_bomb = {
 elements.antioganesson = {
     color: ["#00ffcc", "#99ffeb", "#ff00aa"],
     behavior: behaviors.POWDER,
-    category: "special",
+    category: "antimatter",
     state: "solid",
     density: 7200,
     temp: 20,
     tick: function(pixel) {
         if (Math.random() < 0.03) {
-            createPixel("positron", pixel.x, pixel.y - 1);
-            createPixel("antineutron", pixel.x, pixel.y + 1);
+            if (!outOfBounds(pixel.x, pixel.y - 1) && isEmpty(pixel.x, pixel.y - 1)) {
+                createPixel("positron", pixel.x, pixel.y - 1);
+            }
+            if (!outOfBounds(pixel.x, pixel.y + 1) && isEmpty(pixel.x, pixel.y + 1)) {
+                createPixel("antineutron", pixel.x, pixel.y + 1);
+            }
             if (Math.random() < 0.25) {
                 changePixel(pixel, "antiproton");
+                return;
             }
         }
         for (let i = 0; i < adjacentCoords.length; i++) {
@@ -715,7 +721,7 @@ elements.antioganesson = {
                     "anti_uranium", "molten_anti_uranium", "antiproton",
                     "antineutron", "antideuteron", "positron", "pion",
                     "warp_plasma", "positron_beam", "positron_emitter",
-                    "antimatter_bomb", "antimatter_reactor", "antimatter_thruster",
+                    "annihilation_bomb", "antimatter_reactor", "antimatter_thruster",
                     "warp_core", "wall", "void"
                 ];
                 if (!safe.includes(target.element)) {
