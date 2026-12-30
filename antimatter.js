@@ -339,6 +339,26 @@ elements.molten_anti_uranium = {
         "water": { elem1: "supernova", elem2: "n_explosion", temp1: 1000000 }
     }
 };
+elements.warp_plasma = {
+    color: ["#00f5d4", "#00bbf9", "#9b5de5"],
+    behavior: [
+        "XX|M2|XX",
+        "M2|DL%8|M2",
+        "XX|M2|XX"
+    ],
+    category: "energy",
+    state: "gas",
+    density: 0.00005,
+    conduct: 1,
+    temp: 8000,
+    tempLow: 200,
+    stateLow: "electric",
+    reactions: {
+        "water": { elem1: "steam", elem2: "electric", temp1: 500 },
+        "antimatter_reactor": { elem1: "electric", elem2: "antimatter_reactor", temp1: 100 }
+    }
+};
+
 elements.antimatter_reactor = {
     color: ["#2b2d42", "#00bbf9", "#ff006e"],
     behavior: behaviors.WALL,
@@ -384,6 +404,129 @@ elements.antimatter_reactor = {
     }
 };
 
+elements.antimatter_thruster = {
+    color: ["#3a0ca3", "#4361ee", "#f72585"],
+    behavior: behaviors.WALL,
+    category: "machines",
+    state: "solid",
+    density: 11000,
+    conduct: 1,
+    hardness: 0.96,
+    temp: 20,
+    tempHigh: 500000,
+    stateHigh: "molten_steel",
+    tick: function(pixel) {
+        let fuel = [
+            "antiproton", "antineutron", "antideuteron", "positron",
+            "antihydrogen", "liquid_antihydrogen", "antideuterium", "pion", "warp_plasma"
+        ];
+        for (let dx = -1; dx <= 1; dx++) {
+            for (let dy = -1; dy <= 1; dy++) {
+                if (dx === 0 && dy === 0) continue;
+                let fx = pixel.x + dx;
+                let fy = pixel.y + dy;
+                if (!isEmpty(fx, fy, true) && fuel.includes(pixelMap[fx][fy].element)) {
+                    deletePixel(fx, fy);
+                    for (let step = 1; step <= 6; step++) {
+                        let ex = pixel.x - dx * step;
+                        let ey = pixel.y - dy * step;
+                        if (isEmpty(ex, ey)) {
+                            createPixel(step <= 2 ? "pion" : "light", ex, ey);
+                            if (!isEmpty(ex, ey, true)) {
+                                pixelMap[ex][ey].temp = 12000;
+                            }
+                        } else if (!outOfBounds(ex, ey)) {
+                            let hit = pixelMap[ex][ey];
+                            if (!elements[hit.element].insulate && hit.element !== "wall") {
+                                hit.temp += 3000;
+                            }
+                            break;
+                        }
+                    }
+                    break;
+                }
+            }
+        }
+    }
+};
+
+elements.warp_core = {
+    color: ["#10002b", "#7b2cbf", "#00f5d4"],
+    behavior: behaviors.WALL,
+    category: "machines",
+    state: "solid",
+    density: 15000,
+    conduct: 1,
+    hardness: 0.99,
+    temp: 20,
+    tempHigh: 1500000,
+    stateHigh: "supernova",
+    tick: function(pixel) {
+        let matterFuel = ["hydrogen", "deuterium", "light", "electric", "proton", "neutron"];
+        let antiFuel = [
+            "antihydrogen", "liquid_antihydrogen", "antideuterium",
+            "antiproton", "antineutron", "positron"
+        ];
+        let foundMatter = null;
+        let foundAnti = null;
+
+        for (let dx = -2; dx <= 2; dx++) {
+            for (let dy = -2; dy <= 2; dy++) {
+                if (dx === 0 && dy === 0) continue;
+                let x = pixel.x + dx;
+                let y = pixel.y + dy;
+                if (!isEmpty(x, y, true)) {
+                    let el = pixelMap[x][y].element;
+                    if (!foundMatter && matterFuel.includes(el)) {
+                        foundMatter = { x: x, y: y };
+                    } else if (!foundAnti && antiFuel.includes(el)) {
+                        foundAnti = { x: x, y: y };
+                    }
+                }
+            }
+        }
+
+        if (foundMatter && foundAnti) {
+            deletePixel(foundMatter.x, foundMatter.y);
+            deletePixel(foundAnti.x, foundAnti.y);
+            pixel.charge = 1;
+            pixel.temp += 150;
+
+            for (let i = 0; i < adjacentCoords.length; i++) {
+                let ox = pixel.x + adjacentCoords[i][0];
+                let oy = pixel.y + adjacentCoords[i][1];
+                if (isEmpty(ox, oy)) {
+                    createPixel("warp_plasma", ox, oy);
+                } else if (!isEmpty(ox, oy, true) && elements[pixelMap[ox][oy].element].conduct) {
+                    pixelMap[ox][oy].charge = 1;
+                }
+            }
+
+            for (let rx = -8; rx <= 8; rx++) {
+                for (let ry = -8; ry <= 8; ry++) {
+                    if (Math.abs(rx) <= 2 && Math.abs(ry) <= 2) continue;
+                    let tx = pixel.x + rx;
+                    let ty = pixel.y + ry;
+                    if (!isEmpty(tx, ty, true)) {
+                        let target = pixelMap[tx][ty];
+                        if (!elements[target.element].insulate && target.element !== "wall" && target.element !== "warp_core") {
+                            let nx = tx - Math.sign(rx);
+                            let ny = ty - Math.sign(ry);
+                            if (isEmpty(nx, ny)) {
+                                movePixel(target, nx, ny);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (pixel.temp > 800000) {
+            changePixel(pixel, "supernova");
+        }
+    }
+};
+
 elements.antioganesson = {
     color: ["#00ffcc", "#99ffeb", "#ff00aa"],
     behavior: behaviors.POWDER,
@@ -411,7 +554,8 @@ elements.antioganesson = {
                     "anti_iron", "molten_anti_iron", "antigold", "molten_antigold",
                     "anti_uranium", "molten_anti_uranium", "antiproton",
                     "antineutron", "antideuteron", "positron", "pion",
-                    "antimatter_reactor", "wall", "void"
+                    "warp_plasma", "antimatter_reactor", "antimatter_thruster",
+                    "warp_core", "wall", "void"
                 ];
                 if (!safe.includes(target.element)) {
                     changePixel(target, "pion");
