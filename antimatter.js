@@ -126,7 +126,6 @@ elements.antihelium = {
         "antihelium": { elem1: "anticarbon", elem2: "radiation", tempMin: 25000, chance: 0.15 }
     }
 };
-
 elements.anticarbon = {
     color: ["#ff3366", "#cc0044", "#ff6699"],
     behavior: behaviors.POWDER,
@@ -141,6 +140,7 @@ elements.anticarbon = {
         "anticarbon": { elem1: "antioxygen", elem2: "radiation", tempMin: 35000, chance: 0.1 }
     }
 };
+
 elements.antioxygen = {
     color: ["#ff99bb", "#ffccd5"],
     behavior: behaviors.GAS,
@@ -224,7 +224,6 @@ elements.antisteam = {
         "steam": { elem1: "supernova", elem2: "pion", temp1: 500000 }
     }
 };
-
 elements.anti_iron = {
     color: ["#ff4d6d", "#c9184a", "#ff758f"],
     behavior: behaviors.WALL,
@@ -526,6 +525,167 @@ elements.warp_core = {
         }
     }
 };
+elements.positron_beam = {
+    color: ["#ff007f", "#ff70a6", "#ffffff"],
+    behavior: [
+        "XX|XX|XX",
+        "XX|DL%25|XX",
+        "XX|XX|XX"
+    ],
+    category: "energy",
+    state: "gas",
+    density: 0.00001,
+    temp: 15000,
+    tick: function(pixel) {
+        if (pixel.vx === undefined) {
+            pixel.vx = 0;
+            pixel.vy = 1;
+        }
+        for (let step = 0; step < 3; step++) {
+            let nx = pixel.x + pixel.vx;
+            let ny = pixel.y + pixel.vy;
+            if (outOfBounds(nx, ny)) {
+                deletePixel(pixel.x, pixel.y);
+                return;
+            }
+            if (isEmpty(nx, ny)) {
+                movePixel(pixel, nx, ny);
+            } else {
+                let target = pixelMap[nx][ny];
+                if (target.element === "wall" || target.element === "void" || target.element === "positron_emitter") {
+                    deletePixel(pixel.x, pixel.y);
+                    return;
+                }
+                if (target.element !== "positron_beam") {
+                    changePixel(target, "pion");
+                    createPixel("explosion", nx, ny);
+                    if (!isEmpty(nx, ny, true)) {
+                        pixelMap[nx][ny].temp = 60000;
+                    }
+                    deletePixel(pixel.x, pixel.y);
+                    return;
+                }
+            }
+        }
+    }
+};
+
+elements.positron_emitter = {
+    color: ["#590d22", "#a4133c", "#ff4d6d"],
+    behavior: behaviors.WALL,
+    category: "weapons",
+    state: "solid",
+    density: 11500,
+    conduct: 1,
+    hardness: 0.95,
+    temp: 20,
+    tempHigh: 250000,
+    stateHigh: "molten_steel",
+    tick: function(pixel) {
+        if (pixel.charge) {
+            let dirs = [
+                [0, -1], [0, 1], [-1, 0], [1, 0]
+            ];
+            for (let i = 0; i < dirs.length; i++) {
+                let dx = dirs[i][0];
+                let dy = dirs[i][1];
+                let bx = pixel.x - dx;
+                let by = pixel.y - dy;
+                if (!isEmpty(bx, by, true) && pixelMap[bx][by].element === "wall") {
+                    let fx = pixel.x + dx;
+                    let fy = pixel.y + dy;
+                    if (isEmpty(fx, fy)) {
+                        createPixel("positron_beam", fx, fy);
+                        if (!isEmpty(fx, fy, true)) {
+                            pixelMap[fx][fy].vx = dx;
+                            pixelMap[fx][fy].vy = dy;
+                        }
+                    }
+                    return;
+                }
+            }
+            if (isEmpty(pixel.x, pixel.y + 1)) {
+                createPixel("positron_beam", pixel.x, pixel.y + 1);
+                if (!isEmpty(pixel.x, pixel.y + 1, true)) {
+                    pixelMap[pixel.x][pixel.y + 1].vx = 0;
+                    pixelMap[pixel.x][pixel.y + 1].vy = 1;
+                }
+            }
+        }
+    }
+};
+
+elements.antimatter_bomb = {
+    color: ["#1a1a2e", "#ff0055", "#00f5d4"],
+    behavior: behaviors.POWDER,
+    category: "weapons",
+    state: "solid",
+    density: 9500,
+    conduct: 1,
+    temp: 20,
+    tick: function(pixel) {
+        let detonate = false;
+        if (pixel.charge || pixel.temp > 250) {
+            detonate = true;
+        } else {
+            for (let i = 0; i < adjacentCoords.length; i++) {
+                let x = pixel.x + adjacentCoords[i][0];
+                let y = pixel.y + adjacentCoords[i][1];
+                if (!isEmpty(x, y, true)) {
+                    let el = pixelMap[x][y].element;
+                    if (el === "fire" || el === "plasma" || el === "explosion" || el === "n_explosion" || el === "laser" || el === "positron_beam") {
+                        detonate = true;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (detonate) {
+            let cx = pixel.x;
+            let cy = pixel.y;
+            let radius = 14;
+            deletePixel(cx, cy);
+            for (let dx = -radius; dx <= radius; dx++) {
+                for (let dy = -radius; dy <= radius; dy++) {
+                    let dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist <= radius) {
+                        let tx = cx + dx;
+                        let ty = cy + dy;
+                        if (!outOfBounds(tx, ty)) {
+                            if (!isEmpty(tx, ty, true)) {
+                                let target = pixelMap[tx][ty];
+                                if (target.element === "wall" || target.element === "void") continue;
+                            }
+                            if (dist < 5) {
+                                if (!isEmpty(tx, ty, true)) {
+                                    changePixel(pixelMap[tx][ty], "supernova");
+                                } else {
+                                    createPixel("supernova", tx, ty);
+                                }
+                            } else if (dist < 10) {
+                                if (!isEmpty(tx, ty, true)) {
+                                    changePixel(pixelMap[tx][ty], "pion");
+                                } else if (Math.random() < 0.7) {
+                                    createPixel("pion", tx, ty);
+                                }
+                            } else {
+                                if (!isEmpty(tx, ty, true)) {
+                                    changePixel(pixelMap[tx][ty], "n_explosion");
+                                } else if (Math.random() < 0.5) {
+                                    createPixel("radiation", tx, ty);
+                                }
+                            }
+                            if (!isEmpty(tx, ty, true)) {
+                                pixelMap[tx][ty].temp = 500000;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+};
 
 elements.antioganesson = {
     color: ["#00ffcc", "#99ffeb", "#ff00aa"],
@@ -554,7 +714,8 @@ elements.antioganesson = {
                     "anti_iron", "molten_anti_iron", "antigold", "molten_antigold",
                     "anti_uranium", "molten_anti_uranium", "antiproton",
                     "antineutron", "antideuteron", "positron", "pion",
-                    "warp_plasma", "antimatter_reactor", "antimatter_thruster",
+                    "warp_plasma", "positron_beam", "positron_emitter",
+                    "antimatter_bomb", "antimatter_reactor", "antimatter_thruster",
                     "warp_core", "wall", "void"
                 ];
                 if (!safe.includes(target.element)) {
