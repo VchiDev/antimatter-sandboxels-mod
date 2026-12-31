@@ -734,20 +734,24 @@ elements.antioganesson = {
     }
 };
 
-runAfterLoad(function() {
+function initAntimatterMod() {
     if (elements.positron) {
         elements.positron.hidden = false;
     }
-
     if (elements.proton) {
         if (!elements.proton.reactions) elements.proton.reactions = {};
         elements.proton.reactions.antiproton = { elem1: "pion", elem2: "n_explosion", temp1: 50000 };
         elements.proton.reactions.antineutron = { elem1: "pion", elem2: "explosion", temp1: 40000 };
     }
-
     if (elements.neutron) {
         if (!elements.neutron.reactions) elements.neutron.reactions = {};
         elements.neutron.reactions.antineutron = { elem1: "pion", elem2: "explosion", temp1: 45000 };
         elements.neutron.reactions.antiproton = { elem1: "pion", elem2: "explosion", temp1: 40000 };
     }
-});
+}
+
+if (typeof runAfterLoad === "function") {
+    runAfterLoad(initAntimatterMod);
+} else {
+    window.addEventListener("load", initAntimatterMod);
+}
